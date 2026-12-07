@@ -12,21 +12,106 @@ public let SportKitFrameworkVersionNumber: Swift.Double
 public let SportKitFrameworkVersionString: Swift.String
 extension CoreBluetooth.CBUUID : @unchecked @retroactive Swift.Sendable {
 }
+public struct HeartRateSevenDayRecord : Swift.Equatable, Swift.Identifiable {
+  public let timestamp: Swift.UInt32
+  public let stepCount: Swift.Int
+  public let calories: Swift.Float
+  public let caloriesRaw: Swift.Int
+  public var caloriesKilocalories: Swift.Float {
+    get
+  }
+  public var id: Swift.UInt32 {
+    get
+  }
+  public init(timestamp: Swift.UInt32, stepCount: Swift.Int, caloriesRaw: Swift.Int)
+  public init(timestamp: Swift.UInt32, stepCount: Swift.Int, calories: Swift.Float, caloriesRaw: Swift.Int? = nil)
+  public static func == (a: SportKitFramework.HeartRateSevenDayRecord, b: SportKitFramework.HeartRateSevenDayRecord) -> Swift.Bool
+  public typealias ID = Swift.UInt32
+}
+public struct HeartRateFiveMinuteStepRecord : Swift.Equatable, Swift.Identifiable {
+  public let timestamp: Swift.UInt32
+  public let stepCount: Swift.Int
+  public var id: Swift.UInt32 {
+    get
+  }
+  public init(timestamp: Swift.UInt32, stepCount: Swift.Int)
+  public static func == (a: SportKitFramework.HeartRateFiveMinuteStepRecord, b: SportKitFramework.HeartRateFiveMinuteStepRecord) -> Swift.Bool
+  public typealias ID = Swift.UInt32
+}
+public struct HeartRateBeltUserInfo : Swift.Equatable {
+  public var age: Swift.UInt8
+  public var sex: Swift.UInt8
+  public var weightKilograms: Swift.UInt8
+  public var heightCentimeters: Swift.UInt8
+  public init(age: Swift.UInt8, sex: Swift.UInt8, weightKilograms: Swift.UInt8, heightCentimeters: Swift.UInt8)
+  public static func == (a: SportKitFramework.HeartRateBeltUserInfo, b: SportKitFramework.HeartRateBeltUserInfo) -> Swift.Bool
+}
+public enum HeartRateBeltAlertType : Swift.UInt8 {
+  case ageBased
+  case customRange
+  public init?(rawValue: Swift.UInt8)
+  public typealias RawValue = Swift.UInt8
+  public var rawValue: Swift.UInt8 {
+    get
+  }
+}
 public protocol HeartrateProfileDelegate {
   func HeartRateCallback(heartrate: Swift.Int)
   func HeartRateProfileBatteryLevelCallback(batteryLevel: Swift.Int)
+  func didReceiveDeviceTimestamp(_ timestamp: Swift.Int)
+  func didReceiveLiveActivity(stepCount: Swift.Int, distanceKilometers: Swift.Float, caloriesKilocalories: Swift.Float)
+  func didReceiveSevenDayActivityHistory(_ records: [SportKitFramework.HeartRateSevenDayRecord])
+  func didReceiveHeartRateHistoryTimestamps(_ timestamps: [Swift.String]?)
+  func didReceiveHeartRateHistory(timestamps: [Swift.String]?, heartRates: [Swift.String]?)
+  func didReceiveButtonPressHistoryTimestamps(_ timestamps: [Swift.String]?)
+  func didReceiveFiveMinuteStepHistory(_ records: [SportKitFramework.HeartRateFiveMinuteStepRecord])
+  func didReceiveHeartRateBeltUserInfo(_ info: SportKitFramework.HeartRateBeltUserInfo)
+  func didSetHeartRateBeltUserInfo()
+  func didReceiveHeartRateBeltAlertType(_ rawValue: Swift.UInt8)
+  func didReceiveOffWristShutdownTime(minutes: Swift.UInt8, isSet: Swift.Bool)
+  func didReceiveHeartRateGoal(goal: Swift.Int, max: Swift.Int, min: Swift.Int)
+}
+extension SportKitFramework.HeartrateProfileDelegate {
+  public func didReceiveHeartRateBeltUserInfo(_ info: SportKitFramework.HeartRateBeltUserInfo)
+  public func didSetHeartRateBeltUserInfo()
+  public func didReceiveHeartRateBeltAlertType(_ rawValue: Swift.UInt8)
+  public func didReceiveOffWristShutdownTime(minutes: Swift.UInt8, isSet: Swift.Bool)
 }
 public class HeartrateProfile {
   public static let HeartrateServiceUUID: CoreBluetooth.CBUUID
   public static let HeartrateServiceNotifyCharacteristicUUID: CoreBluetooth.CBUUID
   public static let BatteryServiceUUID: CoreBluetooth.CBUUID
   public static let BatteryServiceCharacteristicUUID: CoreBluetooth.CBUUID
+  public static let HeartRateCommandWriteCharacteristicUUID: CoreBluetooth.CBUUID
+  public static let HeartRateDataNotifyCharacteristicUUID: CoreBluetooth.CBUUID
+  public static let DeviceModelNumberCharacteristicUUID: CoreBluetooth.CBUUID
+  public static let DeviceSoftwareRevisionCharacteristicUUID: CoreBluetooth.CBUUID
+  public static let RunningSpeedAndCadenceServiceUUID: CoreBluetooth.CBUUID
+  public static let HeartRatePrivateServiceUUID: CoreBluetooth.CBUUID
+  public static let DeviceInformationServiceUUID: CoreBluetooth.CBUUID
+  public static let HeartRatePPGCharacteristicUUID: CoreBluetooth.CBUUID
+  public func isReadyForSevenDayActivityHistory(peripheral: CoreBluetooth.CBPeripheral) -> Swift.Bool
   public var delegate: (any SportKitFramework.HeartrateProfileDelegate)?
   public init()
   public func clearPairedDevices()
   public func setPairedDevice(peripheral: CoreBluetooth.CBPeripheral, advertisementData: [Swift.String : Any]) -> (Swift.String, Swift.String, Swift.String)
   public func isHeartRateProfile(peripheral: CoreBluetooth.CBPeripheral) -> Swift.Bool
   public func parseHeartRateProfileData(peripheral: CoreBluetooth.CBPeripheral, characteristic: CoreBluetooth.CBCharacteristic)
+  public func makeReadHeartRateBeltUserInfoCommand() -> Foundation.Data
+  public func makeSetHeartRateBeltUserInfoCommand(_ info: SportKitFramework.HeartRateBeltUserInfo) -> Foundation.Data?
+  public func makeResetHeartRateBeltCommand() -> Foundation.Data
+  public func makeSetHeartRateBeltAlertTypeCommand(_ type: SportKitFramework.HeartRateBeltAlertType) -> Foundation.Data
+  public func makeReadOffWristShutdownTimeCommand() -> Foundation.Data
+  public func makeSetOffWristShutdownTimeCommand(minutes: Swift.UInt8) -> Foundation.Data
+  public func makeSetDeviceTimeCommand(datetime: Foundation.Date) -> Foundation.Data
+  public func makeReadDeviceTimeCommand() -> Foundation.Data
+  public func makeReadSevenDayActivityHistoryCommand() -> Foundation.Data
+  public func makeReadHeartRateHistoryTimestampsCommand() -> Foundation.Data
+  public func makeReadHeartRateHistoryCommand(datetime: Swift.String) -> Foundation.Data
+  public func makeReadButtonPressHistoryTimestampsCommand() -> Foundation.Data
+  public func makeReadFiveMinuteStepHistoryCommand() -> Foundation.Data
+  public func makeSetHeartRateGoalCommand(goal: Swift.Int, max: Swift.Int, min: Swift.Int) -> Foundation.Data
+  public func makeReadHeartRateGoalCommand() -> Foundation.Data
   @objc deinit
 }
 public protocol JumpRopeServiceDelegate {
@@ -47,8 +132,201 @@ public class JumpRopeService {
   public func stopCurrentMode(peripheral: CoreBluetooth.CBPeripheral)
   @objc deinit
 }
+public enum ScaleUnit : Swift.Int {
+  case kg, lb, st, jin
+  public init?(rawValue: Swift.Int)
+  public typealias RawValue = Swift.Int
+  public var rawValue: Swift.Int {
+    get
+  }
+}
+public enum ScaleSex : Swift.String, Swift.CaseIterable, Swift.Identifiable {
+  case male, female
+  public var id: Swift.String {
+    get
+  }
+  public init?(rawValue: Swift.String)
+  public typealias AllCases = [SportKitFramework.ScaleSex]
+  public typealias ID = Swift.String
+  public typealias RawValue = Swift.String
+  nonisolated public static var allCases: [SportKitFramework.ScaleSex] {
+    get
+  }
+  public var rawValue: Swift.String {
+    get
+  }
+}
+public struct ScaleProfile {
+  public var height: Swift.Int
+  public var age: Swift.Int
+  public var sex: SportKitFramework.ScaleSex
+  public var athlete: Swift.Bool
+  public var bfaType: Swift.Int?
+  public init(height: Swift.Int, age: Swift.Int, sex: SportKitFramework.ScaleSex, athlete: Swift.Bool = false, bfaType: Swift.Int? = nil)
+}
+public struct ScaleWeight {
+  public let grams: Swift.Int
+  public let stable: Swift.Bool
+  public let kgDivision: Swift.Double?
+  public let lbDivision: Swift.Double?
+  public let eightElectrodes: Swift.Bool
+  public let supportsHeartRate: Swift.Bool
+  public let supportsBalance: Swift.Bool
+  public let supportsCenterOfGravity: Swift.Bool
+  public var kilograms: Swift.Double {
+    get
+  }
+}
+public enum ScaleFramePayload {
+  case weight(SportKitFramework.ScaleWeight), impedance(Swift.Int)
+}
+public struct ScaleFrame {
+  public let mac: Swift.String
+  public let unit: SportKitFramework.ScaleUnit
+  public let payload: SportKitFramework.ScaleFramePayload
+}
+public enum ScaleRating : Swift.String {
+  case low, normal, excellent, high, veryHigh
+  public init?(rawValue: Swift.String)
+  public typealias RawValue = Swift.String
+  public var rawValue: Swift.String {
+    get
+  }
+}
+public enum ScaleMetric : Swift.String, Swift.CaseIterable, Swift.Identifiable {
+  case weight, bmi, bodyFat, fatMass, subcutaneousFat, muscleRate, muscleMass
+  case skeletalMuscleRate, boneMass, proteinRate, proteinMass, waterRate, waterMass, visceralFat, bodyAge
+  public var id: Swift.String {
+    get
+  }
+  public var title: Swift.String {
+    get
+  }
+  public var unit: Swift.String {
+    get
+  }
+  public init?(rawValue: Swift.String)
+  public typealias AllCases = [SportKitFramework.ScaleMetric]
+  public typealias ID = Swift.String
+  public typealias RawValue = Swift.String
+  nonisolated public static var allCases: [SportKitFramework.ScaleMetric] {
+    get
+  }
+  public var rawValue: Swift.String {
+    get
+  }
+}
+public struct ScaleRatingRange {
+  public let rating: SportKitFramework.ScaleRating
+  public let lowerBound: Swift.Double?
+  public let upperBound: Swift.Double?
+  public var name: Swift.String {
+    get
+  }
+  public func contains(_ value: Swift.Double) -> Swift.Bool
+}
+public struct ScaleRatingDetail {
+  public let metric: SportKitFramework.ScaleMetric
+  public let value: Swift.Double
+  public let rating: SportKitFramework.ScaleRating
+  public let ranges: [SportKitFramework.ScaleRatingRange]
+}
+public enum ScaleRatings {
+  public static func weight(_ value: Swift.Double, standard: Swift.Double) -> SportKitFramework.ScaleRating
+  public static func bmi(_ value: Swift.Double) -> SportKitFramework.ScaleRating
+  public static func bodyFat(_ value: Swift.Double, sex: SportKitFramework.ScaleSex) -> SportKitFramework.ScaleRating
+  public static func muscle(_ value: Swift.Double, sex: SportKitFramework.ScaleSex) -> SportKitFramework.ScaleRating
+  public static func skeletalMuscle(_ value: Swift.Double, sex: SportKitFramework.ScaleSex) -> SportKitFramework.ScaleRating
+  public static func bone(_ value: Swift.Double, weight: Swift.Double, sex: SportKitFramework.ScaleSex) -> SportKitFramework.ScaleRating
+  public static func protein(_ value: Swift.Double) -> SportKitFramework.ScaleRating
+  public static func water(_ value: Swift.Double, sex: SportKitFramework.ScaleSex) -> SportKitFramework.ScaleRating
+  public static func visceralFat(_ value: Swift.Double) -> SportKitFramework.ScaleRating
+  public static func bodyAge(_ value: Swift.Int, age: Swift.Int) -> SportKitFramework.ScaleRating
+}
+public enum iREdScaleRatings {
+  public static func weight(_ value: Swift.Double, profile: SportKitFramework.ScaleProfile) -> SportKitFramework.ScaleRating
+  public static func bmi(_ value: Swift.Double) -> SportKitFramework.ScaleRating
+  public static func bodyFat(_ value: Swift.Double, sex: SportKitFramework.ScaleSex) -> SportKitFramework.ScaleRating
+  public static func fatMass(_ value: Swift.Double, weight: Swift.Double, sex: SportKitFramework.ScaleSex) -> SportKitFramework.ScaleRating
+  public static func subcutaneousFat(_ value: Swift.Double, profile: SportKitFramework.ScaleProfile) -> SportKitFramework.ScaleRating
+  public static func muscleRate(_ value: Swift.Double, weight: Swift.Double, profile: SportKitFramework.ScaleProfile) -> SportKitFramework.ScaleRating
+  public static func muscleMass(_ value: Swift.Double, profile: SportKitFramework.ScaleProfile) -> SportKitFramework.ScaleRating
+  public static func bone(_ value: Swift.Double, profile: SportKitFramework.ScaleProfile) -> SportKitFramework.ScaleRating
+  public static func proteinRate(_ value: Swift.Double, weight: Swift.Double, profile: SportKitFramework.ScaleProfile) -> SportKitFramework.ScaleRating
+  public static func proteinMass(_ value: Swift.Double, profile: SportKitFramework.ScaleProfile) -> SportKitFramework.ScaleRating
+  public static func waterRate(_ value: Swift.Double, weight: Swift.Double, profile: SportKitFramework.ScaleProfile) -> SportKitFramework.ScaleRating
+  public static func waterMass(_ value: Swift.Double, profile: SportKitFramework.ScaleProfile) -> SportKitFramework.ScaleRating
+  public static func skeletalMuscleRate(_ value: Swift.Double, weight: Swift.Double, profile: SportKitFramework.ScaleProfile) -> SportKitFramework.ScaleRating?
+  public static func visceralFat(_ value: Swift.Double) -> SportKitFramework.ScaleRating
+  public static func bodyAge(_ value: Swift.Int, age: Swift.Int) -> SportKitFramework.ScaleRating
+  public static func ranges(for metric: SportKitFramework.ScaleMetric, profile p: SportKitFramework.ScaleProfile, weight: Swift.Double) -> [SportKitFramework.ScaleRatingRange]?
+}
+public struct BodyComposition {
+  public let weight: Swift.Double
+  public let profile: SportKitFramework.ScaleProfile
+  public var weightRating: SportKitFramework.ScaleRating {
+    get
+  }
+  public var bmiRating: SportKitFramework.ScaleRating {
+    get
+  }
+  public var bodyFatRating: SportKitFramework.ScaleRating {
+    get
+  }
+  public var fatMassRating: SportKitFramework.ScaleRating {
+    get
+  }
+  public var subcutaneousFatRating: SportKitFramework.ScaleRating {
+    get
+  }
+  public var muscleRating: SportKitFramework.ScaleRating {
+    get
+  }
+  public var muscleMassRating: SportKitFramework.ScaleRating {
+    get
+  }
+  public var skeletalMuscleRating: SportKitFramework.ScaleRating? {
+    get
+  }
+  public var boneRating: SportKitFramework.ScaleRating {
+    get
+  }
+  public var proteinRating: SportKitFramework.ScaleRating {
+    get
+  }
+  public var proteinMassRating: SportKitFramework.ScaleRating {
+    get
+  }
+  public var waterRating: SportKitFramework.ScaleRating {
+    get
+  }
+  public var waterMassRating: SportKitFramework.ScaleRating {
+    get
+  }
+  public var visceralFatRating: SportKitFramework.ScaleRating {
+    get
+  }
+  public var bodyAgeRating: SportKitFramework.ScaleRating {
+    get
+  }
+  public func ratingDetail(for metric: SportKitFramework.ScaleMetric) -> SportKitFramework.ScaleRatingDetail?
+  public let bmi: Swift.Double, bodyFat: Swift.Double, fatMass: Swift.Double, subcutaneousFat: Swift.Double, muscleRate: Swift.Double, muscleMass: Swift.Double, skeletalMuscleRate: Swift.Double, skeletalMuscleMass: Swift.Double
+  public let boneMass: Swift.Double, proteinRate: Swift.Double, proteinMass: Swift.Double, waterRate: Swift.Double, waterMass: Swift.Double, leanMass: Swift.Double, visceralFat: Swift.Double
+  public let bmr: Swift.Int, bodyAge: Swift.Int
+  public let standardBMI: Swift.Double, standardWeight: Swift.Double, standardFatMass: Swift.Double, standardLeanMass: Swift.Double
+  public let standardBMR: Swift.Int
+}
+public enum ScaleDataProcessor {
+  public static func parse(_ data: Foundation.Data) -> SportKitFramework.ScaleFrame?
+  public static func q(_ x: Swift.Double) -> Swift.Double
+  public static func calculate(weight: Swift.Double, impedance: Swift.Int, profile p: SportKitFramework.ScaleProfile) -> SportKitFramework.BodyComposition?
+}
 public protocol ScaleServiceDelegate {
   func scaleWeightCallback(weight: Swift.Double, isFinalResult: Swift.Bool)
+  func scaleFrameCallback(_ frame: SportKitFramework.ScaleFrame)
+}
+extension SportKitFramework.ScaleServiceDelegate {
+  public func scaleFrameCallback(_ frame: SportKitFramework.ScaleFrame)
 }
 public class ScaleService {
   public var delegate: (any SportKitFramework.ScaleServiceDelegate)?
@@ -59,3 +337,18 @@ public class ScaleService {
   public func parseWeightData(peripheral: CoreBluetooth.CBPeripheral, advertisementData: [Swift.String : Any])
   @objc deinit
 }
+extension SportKitFramework.HeartRateBeltAlertType : Swift.Equatable {}
+extension SportKitFramework.HeartRateBeltAlertType : Swift.Hashable {}
+extension SportKitFramework.HeartRateBeltAlertType : Swift.RawRepresentable {}
+extension SportKitFramework.ScaleUnit : Swift.Equatable {}
+extension SportKitFramework.ScaleUnit : Swift.Hashable {}
+extension SportKitFramework.ScaleUnit : Swift.RawRepresentable {}
+extension SportKitFramework.ScaleSex : Swift.Equatable {}
+extension SportKitFramework.ScaleSex : Swift.Hashable {}
+extension SportKitFramework.ScaleSex : Swift.RawRepresentable {}
+extension SportKitFramework.ScaleRating : Swift.Equatable {}
+extension SportKitFramework.ScaleRating : Swift.Hashable {}
+extension SportKitFramework.ScaleRating : Swift.RawRepresentable {}
+extension SportKitFramework.ScaleMetric : Swift.Equatable {}
+extension SportKitFramework.ScaleMetric : Swift.Hashable {}
+extension SportKitFramework.ScaleMetric : Swift.RawRepresentable {}

@@ -1,6 +1,13 @@
 import Foundation
 import CoreBluetooth
 
+#if SPORTKIT_FRAMEWORK
+import SportKitFramework
+#endif
+#if HEALTHKIT_FRAMEWORK
+import HealthKitFramework
+#endif
+
 public typealias iRedPeripheral = CBPeripheral
 
 // MARK: Models
@@ -26,6 +33,7 @@ public struct iRedDevice: Equatable {
     
     /// 设备的 MAC 地址（如有）。
     public var macAddress: String?
+    public var characteristic: CBCharacteristic?
 }
 
 extension Array where Element == iRedDevice {
@@ -461,6 +469,36 @@ public struct HealthKitScaleModel {
     /// 是否为最终稳定结果。
     public var isFinalResult: Bool? = nil
     
+    /// 广播中的显示单位、最新体重帧和阻抗（欧姆）。
+    public var unit: ScaleUnit? = nil
+    public var weightDetails: ScaleWeight? = nil
+    public var lockedWeight: ScaleWeight? = nil
+    public var impedance: Int? = nil
+    /// 使用配置的个人资料和阻抗计算的身体成分。
+    public var composition: BodyComposition? = nil
+
+    /// 身体成分不可用或该指标缺少适用阈值时返回 nil。
+    public func ratingDetail(for metric: ScaleMetric) -> ScaleRatingDetail? {
+        composition?.ratingDetail(for: metric)
+    }
+
+    /// 基于身体成分计算结果的评级；尚无有效结果时为 nil。
+    public var weightRating: ScaleRating? { composition?.weightRating }
+    public var bmiRating: ScaleRating? { composition?.bmiRating }
+    public var bodyFatRating: ScaleRating? { composition?.bodyFatRating }
+    public var fatMassRating: ScaleRating? { composition?.fatMassRating }
+    public var subcutaneousFatRating: ScaleRating? { composition?.subcutaneousFatRating }
+    public var muscleMassRating: ScaleRating? { composition?.muscleMassRating }
+    public var proteinMassRating: ScaleRating? { composition?.proteinMassRating }
+    public var waterMassRating: ScaleRating? { composition?.waterMassRating }
+    public var muscleRating: ScaleRating? { composition?.muscleRating }
+    public var skeletalMuscleRating: ScaleRating? { composition?.skeletalMuscleRating }
+    public var boneRating: ScaleRating? { composition?.boneRating }
+    public var proteinRating: ScaleRating? { composition?.proteinRating }
+    public var waterRating: ScaleRating? { composition?.waterRating }
+    public var visceralFatRating: ScaleRating? { composition?.visceralFatRating }
+    public var bodyAgeRating: ScaleRating? { composition?.bodyAgeRating }
+
     public var lastUpdatedTime: Date = Date()
     
     /// 将当前体重和身高转换为 BMI 值。
@@ -577,17 +615,17 @@ public struct JumpRopeModel: Equatable {
         guard let level = batteryLevel else { return "Unknown" }
         switch level {
         case 4:
-            return "电量充足（>80%）"
+            return "Battery full (>80%)"
         case 3:
-            return "电量良好（>50%）"
+            return "Battery good (>50%)"
         case 2:
-            return "电量一般（>25%）"
+            return "Battery moderate (>25%)"
         case 1:
-            return "电量较低（>10%）"
+            return "Battery low (>10%)"
         case 0:
-            return "电量极低（<=10%）"
+            return "Battery very low (<=10%)"
         default:
-            return "未知电量等级"
+            return "Unknown battery level"
         }
     }
     /// 跳绳历史记录数组（每秒记录）
@@ -637,6 +675,49 @@ public struct HeartRateBeltModel: Equatable {
     
     public var lastUpdatedTime: Date = Date()
     
+    /// 实时步数。
+    public var liveStepCount: Int? = nil
+    /// 实时运动距离。
+    public var liveDistance: Float? = nil
+    /// 实时消耗热量。
+    public var liveCalories: Float? = nil
+
+    /// 七天运动历史：nil 表示尚未成功读取，[] 表示设备返回无记录。每条记录的卡路里已除以 10（单位：千卡）。
+    public var sevenDayActivityHistory: [HeartRateSevenDayRecord]? = nil
+    /// 每 5 分钟间隔步数历史记录（命令码 0x40 / 0x41）。
+    public var fiveMinuteStepHistory: [HeartRateFiveMinuteStepRecord]? = nil
+
+    /// 最近一次读取的年龄、性别、体重和身高（0x03）。
+    public var userInfo: HeartRateBeltUserInfo? = nil
+    /// 收到 0x04 后为 true；nil 表示尚未收到本次设置确认。
+    public var userInfoSetConfirmed: Bool? = nil
+    /// 0x5B 返回的原始报警类型，1 为按年龄，0 为自定义上下限。
+    public var alertTypeRawValue: UInt8? = nil
+    public var alertType: HeartRateBeltAlertType? { alertTypeRawValue.flatMap(HeartRateBeltAlertType.init(rawValue:)) }
+    /// 最近一次读取或设置响应中的脱腕关机时间（分钟）。
+    public var offWristShutdownMinutes: UInt8? = nil
+    /// 最近一次 0x5C 响应是否为设置响应。
+    public var offWristShutdownWasSet: Bool? = nil
+
+    /// 目标心率（BPM，命令码 0x46）。
+    public var goalHeartRate: Int? = nil
+    /// 最大心率报警值（BPM，命令码 0x46）。
+    public var maxAlertHeartRate: Int? = nil
+    /// 最小心率报警值（BPM，命令码 0x46）。
+    public var minAlertHeartRate: Int? = nil
+
+    /// 设备当前的 UTC Unix 时间戳（秒，十进制字符串）。
+    public var deviceTimestamp: String? = nil
+    /// 设备物理按键按下次数。
+    public var buttonPressCount: Int? = nil
+    /// 设备物理按键触发的运动历史 UTC Unix 时间戳清单（秒，十进制字符串）。
+    public var buttonPressHistoryTimestamps: [String]? = nil
+
+    /// 历史心率记录的 UTC Unix 时间戳清单（秒，十进制字符串）。
+    public var heartRateHistoryTimestamps: [String]? = nil
+    /// 单段历史心率数据，键为时间戳，值为心率字符串。
+    public var heartRateHistoryByTimestamp: [String: String]? = nil
+
     /// 获取记录期间所有心率值的总和
     /// - Returns: 心率值累加总和（用于计算平均心率等）
     public func totalHeartrate() -> Int {
