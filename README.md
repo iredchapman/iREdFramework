@@ -140,7 +140,9 @@ Button("Connect") { ble.connect(from: .sphygmometer) }
   - `peripheralName: String?` / `macAddress: String?`: Device name and MAC address
   - `weight: Double?`: Latest weight (kg)
   - `isFinalResult: Bool?`: Whether the latest reading is stable (`true` = stable, `false` = unstable)
-  - `weightDetails: ScaleWeight?`: Latest weight frame, containing `grams`, `kilograms`, and `stable`, as well as the feature flags `supportsHeartRate`, `supportsBalance`, and `supportsCenterOfGravity`
+  - `weightDetails: ScaleWeight?`: Latest weight frame with weight in grams (`grams`) and kilograms (`kilograms`) and a stability flag (`stable`)
+  - `impedance: Int?`: Impedance in ohms (Ω)
+  - `unit: ScaleUnit?`: Unit selected on the scale
   - `lockedWeight: ScaleWeight?`: Locked stable weight; subsequent changes or a zero reading do not overwrite the final result
   - `composition: BodyComposition?`: Body composition calculated from the profile and measurement data
   - `lastUpdatedTime: Date`: Time the last valid data frame was received
