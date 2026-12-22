@@ -501,53 +501,41 @@ public struct HealthKitScaleModel {
 
     public var lastUpdatedTime: Date = Date()
     
-    /// 将当前体重和身高转换为 BMI 值。
-    /// - Parameters:
-    ///   - height: 身高（单位：cm）。
-    ///   - weight: 体重（单位：kg）。
-    /// - Returns: 计算出的 BMI 值。
+    private var measurementWeight: Double? {
+        (lockedWeight ?? weightDetails)?.kilograms ?? weight ?? composition?.weight
+    }
+
+    /// 与 ScaleDataProcessor.calculate 保持相同的单精度运算顺序，BMI 本身不需要阻抗。
     public func toBMI(height: Int, weight: Double) -> Double {
-        if height == 0 {
-            return 0
-        }
-        let heightInMeters = Double(height) / 100.0
-        let result = Double(String(format: "%.2f", weight / pow(heightInMeters, 2)))
-        return result ?? 0
+        guard (1...250).contains(height), weight.isFinite, weight > 0, weight <= 262.143 else { return 0 }
+        let units = Double(Float(weight * 100))
+        let scaled = Float(units * 10000) / Float(height * height)
+        let bmi10 = ScaleDataProcessor.q(Double(scaled) / 10)
+        return ScaleDataProcessor.q(bmi10 / 10)
     }
-    
-    /// 根据 BMI、年龄和性别估算体脂率。
-    /// - Parameters:
-    ///   - height: 身高（cm）。
-    ///   - age: 年龄（岁）。
-    ///   - tempGender: 性别（"male"/"female"）。
-    /// - Returns: 估算的体脂率百分比。
+
+    /// 返回体脂率（%）。沿用已有档案的运动员模式，无有效结果且无法计算时返回 0。
     public func toBodyFat(height: Int, age: Int, gender tempGender: String) -> Double {
-        if height == 0 {
-            return 0
+        guard let weight = measurementWeight else { return 0 }
+        let sex: ScaleSex = tempGender.lowercased() == "male" ? .male : .female
+        if let result = composition, result.weight == weight,
+           result.profile.height == height, result.profile.age == age, result.profile.sex == sex {
+            return result.bodyFat
         }
-        let gender: Double = tempGender.lowercased() == "male" ? 1 : 0
-        let bmi = toBMI(height: height, weight: weight ?? 0)
-        let bodyfat = (1.39 * bmi) + (0.16 * Double(age)) - (10.34 * gender) - 9
-        let result = Double(String(format: "%.2f", max(bodyfat, 0)))
-        return result ?? 0
+        guard let impedance else { return 0 }
+        let profile = ScaleProfile(height: height, age: age, sex: sex,
+                                   athlete: composition?.profile.athlete ?? false,
+                                   bfaType: composition?.profile.bfaType)
+        return ScaleDataProcessor.calculate(weight: weight, impedance: impedance, profile: profile)?.bodyFat ?? 0
     }
-    
-    /// 根据 BMI 值评估健康状态。
-    /// - Parameter height: 身高（cm）。
-    /// - Returns: 健康状态描述。
+
+    /// 返回与 BodyComposition.bmiRating 一致的评级名称，缺少有效 BMI 时返回空字符串。
     public func healthStatus(height: Int) -> String {
-        switch toBMI(height: height, weight: weight ?? 0) {
-        case 0..<18.5:
-            "Underweight"
-        case 18.5..<22.9:
-            "Normal"
-        case 22.9..<24.9:
-            "Overweight"
-        default:
-            "Obese"
-        }
+        guard let weight = measurementWeight else { return "" }
+        let bmi = toBMI(height: height, weight: weight)
+        return bmi > 0 ? iREdScaleRatings.bmi(bmi).rawValue : ""
     }
-    
+
     /// 空模型初始化。
     @MainActor public static let empty = HealthKitScaleModel()
 }

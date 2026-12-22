@@ -135,13 +135,11 @@ Button("Connect") { ble.connect(from: .sphygmometer) }
 
 - **Access Path**: `ble.iredDeviceData.scaleData`
 - **Control APIs**: `ble.startPairing(to: .scale)` pairs the scale; `ble.startScaleMeasurement()` starts scanning for measurement advertisements; `ble.stopScaleMeasurement()` stops scanning.
-- **How It Works**: The scale sends data through Bluetooth advertisements without establishing a GATT connection. Pairing uses a device MAC address allowlist. After pairing, call `startScaleMeasurement()`, then step on the scale. The method returns `false` if Bluetooth is unavailable or there is no pairing record, and `true` if scanning starts or is already in progress. `ble.isScaleMeasurementScanning` indicates whether scanning is active. After a stable weight is locked, scanning continues while waiting for impedance. It stops automatically upon receiving valid impedance, detecting a zero reading, or after 10 seconds, retaining the final weight. Call `stopScaleMeasurement()` to stop manually. `state.isMeasuring` and `state.isMeasurementCompleted` reflect the weight reading's status. The compatibility field `isConnected` means a valid advertisement has been received from the paired scale; it does not indicate a GATT connection.
+- **How It Works**: The scale sends data through Bluetooth advertisements without establishing a GATT connection. Pairing uses a MAC address allowlist. After pairing, call `startScaleMeasurement()`, then step on the scale. The method returns `false` if Bluetooth is unavailable or there is no pairing record, and `true` if scanning starts or is already in progress. `ble.isScaleMeasurementScanning` indicates whether scanning is active. The app keeps the locked weight while scanning for the remaining measurement data. Scanning stops automatically when the data arrives, a zero reading is detected, or 10 seconds have elapsed. Call `stopScaleMeasurement()` to stop manually. `state.isMeasuring` and `state.isMeasurementCompleted` reflect the weight reading's status. The compatibility field `isConnected` means a valid advertisement has been received from the paired scale; it does not indicate a GATT connection.
 - **Data Fields (`HealthKitScaleModel`)**:
-  - `peripheralName: String?` / `macAddress: String?`: Device name and MAC address
   - `weight: Double?`: Latest weight (kg)
   - `isFinalResult: Bool?`: Whether the latest reading is stable (`true` = stable, `false` = unstable)
   - `weightDetails: ScaleWeight?`: Latest weight frame with weight in grams (`grams`) and kilograms (`kilograms`) and a stability flag (`stable`)
-  - `impedance: Int?`: Impedance in ohms (Ω)
   - `unit: ScaleUnit?`: Unit selected on the scale
   - `lockedWeight: ScaleWeight?`: Locked stable weight; subsequent changes or a zero reading do not overwrite the final result
   - `composition: BodyComposition?`: Body composition calculated from the profile and measurement data
@@ -194,7 +192,7 @@ Button("Connect") { ble.connect(from: .sphygmometer) }
   }
   ```
 
-  On the Scale screen, tap a body composition item to view its current value, rating, and ranges in a bottom sheet and switch to other metrics with ratings.
+  Keep hardware details and raw sensor readings off the Scale screen. Show weight, measurement status, and body composition results. Tap a body composition item to view its current value, rating, and ranges in a bottom sheet and switch to other metrics with ratings.
 
 **SwiftUI Example** (pair first, then start measurement and step on the scale; ratings are available once the profile and measurement data are valid. Each value and its rating appear on one line, with text scaled down when space is limited):
 
